@@ -1,0 +1,73 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: maskapai-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: maskapai_db
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: maskapai-pma
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: maskapai-backend
+    volumes:
+      - ./backend:/var/www/
+      - ./assets:/var/www/storage/app/public/gambarmonologi
+    environment:
+      - DB_HOST=db
+      - DB_PORT=3306
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: maskapai-frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+
+  assets:
+    image: alpine
+    container_name: ASSET-maskapai
+    volumes:
+      - ./assets:/var/www/storage
+    command: tail -f /dev/null
+
+  nginx:
+    image: nginx:alpine
+    container_name: maskapai-nginx
+    ports:
+      - "8001:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./backend:/var/www
+      - ./assets:/var/www/storage
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  db_data:
+
+
